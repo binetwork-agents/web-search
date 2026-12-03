@@ -52,7 +52,10 @@ export function registerSearch(server, config = {apiKey: process.env.YANDEX_SEAR
     inputSchema:{query:z.string().trim().min(1).max(400), limit:z.number().int().min(1).max(10).default(5),
       region:z.string().regex(/^[0-9]{1,9}$/).optional().describe('Optional Yandex geographic region ID')},
     annotations,
-  }, async args => result(await searchWeb(args,config)));
+  }, async args => {
+    const outcome = await searchWeb(args,config);
+    return {...result(outcome), isError:outcome.status !== 'completed'};
+  });
   server.registerTool('read_page', {
     description:'Read the visible text of a public source at its URL. Continue at nextOffset for longer pages. Does not call the search provider.',
     inputSchema:{url:z.string().url().max(4096), offset:z.number().int().nonnegative().default(0)}, annotations,

@@ -40,5 +40,8 @@ test('standard MCP client can discover tools and search; server enforces bearer'
     assert.deepEqual((await client.listTools()).tools.map(t=>t.name),['search_web','read_page']);
     const reply=await client.callTool({name:'search_web',arguments:{query:'test'}});
     assert.equal(reply.structuredContent.sources[0].title,'A match');
+    const invalid=await client.callTool({name:'search_web',arguments:{query:' '}});
+    assert.equal(invalid.isError,true);
+    assert.match(invalid.content[0].text,/^MCP error -32602: (Input validation error: )?Invalid arguments for tool search_web:/);
   } finally {await client.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
 });
