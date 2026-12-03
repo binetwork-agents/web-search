@@ -47,6 +47,11 @@ export function extractPage(html, mime) {
     text:visible(root).replace(/[^\S\n]+/g,' ').replace(/ *\n[\s\n]*/g,'\n').trim()};
 }
 
+export function isChallengePage(url, title) {
+  return /(?:^|\/)showcaptcha\/?$/i.test(url.pathname) &&
+    /^(Вы не робот\?|Are you (?:a robot|human)\?)/i.test(title ?? '');
+}
+
 export async function readPage({url:address, offset=0}) {
   let url = new URL(address);
   const signal = AbortSignal.timeout(12000);
@@ -73,6 +78,8 @@ export async function readPage({url:address, offset=0}) {
       const encoding = type.match(/charset\s*=\s*["']?([\w-]+)/i)?.[1] ??
         bytes.subarray(0,1024).toString('latin1').match(/<meta[^>]+charset\s*=\s*["']?([\w-]+)/i)?.[1] ?? 'utf-8';
       const page = extractPage(new TextDecoder(encoding).decode(bytes), mime);
+      if (isChallengePage(url, page.title))
+        throw new Error('The source requires a human verification. Its page content was not available.');
       if (!page.text) throw new Error('Page contains no readable text.');
       const text = page.text.slice(offset,offset+12000);
       return {url:url.href, title:page.title, text, nextOffset:offset + text.length < page.text.length ? offset+text.length : null};

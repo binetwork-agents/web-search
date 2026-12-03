@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { decodeSearch,searchWeb } from './search.mjs';
-import { extractPage, publicAddress, readPage } from './read-page.mjs';
+import { extractPage, publicAddress, readPage, isChallengePage } from './read-page.mjs';
 import { registerSearch,serve } from './server.mjs';
 
 const xml = '<yandexsearch><response><results><grouping><group><doc><url>https://example.org/doc</url><title>A <hlword>match</hlword></title><passages><passage>One &amp; two.</passage></passages></doc></group></grouping></results></response></yandexsearch>';
@@ -44,4 +44,9 @@ test('standard MCP client can discover tools and search; server enforces bearer'
     assert.equal(invalid.isError,true);
     assert.match(invalid.content[0].text,/^MCP error -32602: (Input validation error: )?Invalid arguments for tool search_web:/);
   } finally {await client.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
+});
+
+test('a verification page cannot serve as evidence of reading the requested article',()=>{
+  assert.equal(isChallengePage(new URL('https://example.org/tmgrdfrend/showcaptcha'),'Вы не робот?'),true);
+  assert.equal(isChallengePage(new URL('https://example.org/about'),'Вы не робот?'),false);
 });
