@@ -1,0 +1,14 @@
+{
+  "name": "@binetwork-agents/web-search",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20.19" },
+  "scripts": { "start": "node server.mjs", "test": "node --test" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "htmlparser2": "^10.0.0",
+    "ipaddr.js": "^2.2.0",
+    "zod": "4.6.7"
+  }
+}
