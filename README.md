@@ -17,8 +17,9 @@ Connect a Streamable HTTP MCP client to `http://127.0.0.1:3126/mcp`. Set `MCP_TO
 
 ## Operations
 
-- `search_web({query, limit?, region?})` makes one synchronous Russian web search and returns titles, source URLs and excerpts. Limit is 1–10. An empty successful search is a valid result. No automatic retries. When the request outcome is unknown, the provider may already have processed it.
+- `search_web({query, limit?, region?})` makes one synchronous Russian web search and returns titles, source URLs and excerpts. Limit is 1–10. An empty successful search is a valid result. Concurrent calls share a per-process rate gate (default 1 request/s, configurable with `YANDEX_SEARCH_REQUESTS_PER_SECOND` according to the cloud quota). A confirmed per-second rejection or an explicit provider retry delay can be retried within the original 18-second deadline. Other quotas surface to the caller. An ambiguous dispatch is never retried. The response includes `rateLimitedAttempts` after a handled rejection. Separate deployments sharing one cloud also share its provider quota.
 - `read_page({url, offset?})` retrieves public HTML or plain text and returns a title, text, final URL and optional continuation offset. It does not use a paid search request. Private addresses, nonstandard ports, binary files and pages larger than 2 MiB are outside its scope. The reader does not execute page scripts.
+- `read_pages({urls})` reads initial excerpts from one to five chosen URLs in order. Each entry includes its requested URL and either a failure reason or page text and a continuation offset for `read_page`. Page reads do not call Yandex Search API.
 
 Yandex bills the account that owns the key. A host such as BiNetwork can account for its users independently. The MCP has no wallet access. Use `npm test` for offline tests, including a real HTTP connection from the MCP SDK.
 

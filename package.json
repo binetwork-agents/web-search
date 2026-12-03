@@ -1,6 +1,6 @@
 {
   "name": "@binetwork-agents/web-search",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "license": "MIT",
   "engines": { "node": ">=20.19" },

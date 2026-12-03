@@ -52,7 +52,7 @@ export function isChallengePage(url, title) {
     /^(Вы не робот\?|Are you (?:a robot|human)\?)/i.test(title ?? '');
 }
 
-export async function readPage({url:address, offset=0}) {
+export async function readPage({url:address, offset=0}, length=12000) {
   let url = new URL(address);
   const signal = AbortSignal.timeout(12000);
   for (let hop=0; hop<=4; hop++) {
@@ -81,9 +81,20 @@ export async function readPage({url:address, offset=0}) {
       if (isChallengePage(url, page.title))
         throw new Error('The source requires a human verification. Its page content was not available.');
       if (!page.text) throw new Error('Page contains no readable text.');
-      const text = page.text.slice(offset,offset+12000);
+      const text = page.text.slice(offset,offset+length);
       return {url:url.href, title:page.title, text, nextOffset:offset + text.length < page.text.length ? offset+text.length : null};
     } finally { res.destroy(); }
   }
   throw new Error('Too many page redirects.');
+}
+
+export async function readPages(urls, read = readPage) {
+  return Promise.all(urls.map(async requestedUrl => {
+    try {
+      const page = await read({ url: requestedUrl }, 1500);
+      return { requestedUrl, status: 'completed', ...page };
+    } catch (error) {
+      return { requestedUrl, status: 'failed', reason: error.message };
+    }
+  }));
 }
